@@ -1346,7 +1346,7 @@ function renderMarkdown(md, baseRelPath = "") {
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) => {
       const r = resolveImgRaw(url, baseRelPath);
       const asset = "assets/" + r;
-      return `<span class="md-img-wrap"><button class="md-img-btn" type="button" data-diag="${esc(r)}" aria-label="Inspect diagram"><img src="${esc(asset)}" alt="${alt}" loading="lazy"></button>${alt ? `<span class="md-img-cap">${alt}</span>` : ""}</span>`;
+      return `<span class="md-img-wrap"><button class="md-img-btn" type="button" data-diag="${esc(r)}" aria-label="Inspect diagram"><img src="${esc(asset)}" alt="${alt}" loading="lazy" decoding="async"></button>${alt ? `<span class="md-img-cap">${alt}</span>` : ""}</span>`;
     });
     /* Inline code */
     const codes = [];
@@ -1459,7 +1459,7 @@ function renderMarkdown(md, baseRelPath = "") {
     const im = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/);
     if (im) {
       const r = resolveImgRaw(im[2], baseRelPath);
-      html.push(`<div style="margin:20px 0"><button class="md-img-btn" type="button" data-diag="${esc(r)}"><img src="${esc("assets/" + r)}" alt="${esc(im[1])}" loading="lazy"></button>${im[1] ? `<div class="md-img-cap">${inline(im[1])}</div>` : ""}</div>`);
+      html.push(`<div style="margin:20px 0"><button class="md-img-btn" type="button" data-diag="${esc(r)}"><img src="${esc("assets/" + r)}" alt="${esc(im[1])}" loading="lazy" decoding="async"></button>${im[1] ? `<div class="md-img-cap">${inline(im[1])}</div>` : ""}</div>`);
       i++; continue;
     }
     /* Paragraph */
@@ -2078,7 +2078,7 @@ function diagCardsHtml(items) {
   return items.map(g => {
     const rev = !!cache.diagramsReviewed[g.raw];
     return `<div class="diag-card" data-diag="${esc(g.raw)}">
-      <div class="diag-img-wrap"><img src="${esc(g.src)}" alt="${esc(g.title)}" loading="lazy"></div>
+      <div class="diag-img-wrap"><img src="${esc(g.src)}" alt="${esc(g.title)}" loading="lazy" decoding="async"></div>
       <div class="diag-card-body">
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center">
           <span class="badge">${esc(g.group || g.category || "Diagram")}</span>
@@ -2225,7 +2225,7 @@ function pvCardsHtml(list) {
     const w = !!cache.paperWatched[v.id];
     return `<div class="pv-card ${w ? "watched" : ""}">
       <button class="pv-thumb" type="button" data-open-video="${esc(v.videoUrl)}" data-video-title="${esc(v.title)}" style="border:0;padding:0;width:100%;cursor:pointer;display:block">
-        ${v.thumbUrl ? `<img src="${esc(v.thumbUrl)}" alt="${esc(v.title)}" loading="lazy">` : ""}
+        ${v.thumbUrl ? `<img src="${esc(v.thumbUrl)}" alt="${esc(v.title)}" loading="lazy" decoding="async">` : ""}
         <span class="pv-play"><span class="pv-play-circle">${ic("play")}</span></span>
       </button>
       <div class="pv-body">
@@ -2631,7 +2631,7 @@ function renderDiagramModalBody(g) {
   const rev = !!cache.diagramsReviewed[g.raw];
   document.getElementById("diag-modal-body").innerHTML = `
     <div class="split-diag">
-      <div class="split-diag-img"><img src="${esc(g.src)}" alt="${esc(g.title)}"></div>
+      <div class="split-diag-img"><img src="${esc(g.src)}" alt="${esc(g.title)}" decoding="async"></div>
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <span class="badge">${esc(g.group || g.category || "Diagram")}</span>
