@@ -399,8 +399,7 @@ main { max-width: 1380px; margin: 0 auto; padding: 28px 24px 64px; min-height: c
 .diag-card:hover { border-color: var(--border-strong); }
 .diag-img-wrap { height: 175px; background: #fff; border-bottom: 1px solid var(--border); overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; }
 .diag-img-wrap:not(.loaded) { background: linear-gradient(90deg, #f3f1ec 25%, #e8e4dc 50%, #f3f1ec 75%); background-size: 200% 100%; animation: diagShimmer 1.4s infinite linear; }
-.diag-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s ease; }
-.diag-img-wrap.loaded img { opacity: 1; }
+.diag-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .diag-card-body { padding: 13px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
 .diag-card-body h4 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.32; }
 .diag-card-body p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.46; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
@@ -1293,6 +1292,9 @@ function buildVideoOnlyMarkdown(n) {
 }
 
 /* ── Markdown Renderer (Ref-Links + <details class="md-callout"> + Code Copy + Diagram Clicks) ── */
+function assetUrl(p) {
+  return String(p || "").replace(/\.png$/i, ".webp");
+}
 function resolveRelHref(href, baseRelPath) {
   if (!href) return "#";
   if (/^(https?:|mailto:|#)/i.test(href)) return href;
@@ -1310,9 +1312,6 @@ function resolveRelHref(href, baseRelPath) {
     if (s === "..") segs.pop();
     else segs.push(s);
   });
-function assetUrl(p) {
-  return String(p || "").replace(/\.png$/i, ".webp");
-}
   let norm = segs.join("/");
   if (/\.(svg|png|jpg|jpeg|webp|gif)$/i.test(norm)) return assetUrl("assets/" + norm);
   const stripped = norm.replace(/\.md$/i, "");
