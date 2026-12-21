@@ -11,7 +11,9 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%238C1515'/%3E%3Cpath d='M9 22.5V9.5h14v2.4L12.6 20.1H23v2.4H9z' fill='%23F7F5F0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet"></noscript>
 <script src="data/manifest.js"></script>
 <style>
 :root {
@@ -391,11 +393,14 @@ main { max-width: 1380px; margin: 0 auto; padding: 28px 24px 64px; min-height: c
 .closing-box { margin-top: 10px; padding: 11px 14px; border-radius: 8px; background: var(--teal-soft); border: 1px solid color-mix(in srgb, var(--teal) 26%, transparent); font-size: 13.5px; line-height: 1.55; }
 
 /* Diagrams, Paper Videos, Library, Glossary */
+@keyframes diagShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 .diag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-.diag-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color .15s; min-width: 0; }
+.diag-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color .15s; min-width: 0; content-visibility: auto; contain-intrinsic-size: 290px 290px; }
 .diag-card:hover { border-color: var(--border-strong); }
 .diag-img-wrap { height: 175px; background: #fff; border-bottom: 1px solid var(--border); overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; }
-.diag-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.diag-img-wrap:not(.loaded) { background: linear-gradient(90deg, #f3f1ec 25%, #e8e4dc 50%, #f3f1ec 75%); background-size: 200% 100%; animation: diagShimmer 1.4s infinite linear; }
+.diag-img-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s ease; }
+.diag-img-wrap.loaded img { opacity: 1; }
 .diag-card-body { padding: 13px 14px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
 .diag-card-body h4 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.32; }
 .diag-card-body p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.46; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
@@ -1305,8 +1310,11 @@ function resolveRelHref(href, baseRelPath) {
     if (s === "..") segs.pop();
     else segs.push(s);
   });
+function assetUrl(p) {
+  return String(p || "").replace(/\.png$/i, ".webp");
+}
   let norm = segs.join("/");
-  if (/\.(svg|png|jpg|jpeg|webp|gif)$/i.test(norm)) return "assets/" + norm;
+  if (/\.(svg|png|jpg|jpeg|webp|gif)$/i.test(norm)) return assetUrl("assets/" + norm);
   const stripped = norm.replace(/\.md$/i, "");
   if (NODES[stripped]) return `#read/${encodeURIComponent(stripped)}` + (hash ? `::${hash}` : "");
   if (stripped === "STUDY_GUIDE") return "#tracks";
@@ -1345,7 +1353,7 @@ function renderMarkdown(md, baseRelPath = "") {
     /* Inline images */
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) => {
       const r = resolveImgRaw(url, baseRelPath);
-      const asset = "assets/" + r;
+      const asset = assetUrl("assets/" + r);
       return `<span class="md-img-wrap"><button class="md-img-btn" type="button" data-diag="${esc(r)}" aria-label="Inspect diagram"><img src="${esc(asset)}" alt="${alt}" loading="lazy" decoding="async"></button>${alt ? `<span class="md-img-cap">${alt}</span>` : ""}</span>`;
     });
     /* Inline code */
@@ -1459,7 +1467,7 @@ function renderMarkdown(md, baseRelPath = "") {
     const im = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/);
     if (im) {
       const r = resolveImgRaw(im[2], baseRelPath);
-      html.push(`<div style="margin:20px 0"><button class="md-img-btn" type="button" data-diag="${esc(r)}"><img src="${esc("assets/" + r)}" alt="${esc(im[1])}" loading="lazy" decoding="async"></button>${im[1] ? `<div class="md-img-cap">${inline(im[1])}</div>` : ""}</div>`);
+      html.push(`<div style="margin:20px 0"><button class="md-img-btn" type="button" data-diag="${esc(r)}"><img src="${esc(assetUrl("assets/" + r))}" alt="${esc(im[1])}" loading="lazy" decoding="async"></button>${im[1] ? `<div class="md-img-cap">${inline(im[1])}</div>` : ""}</div>`);
       i++; continue;
     }
     /* Paragraph */
@@ -2059,7 +2067,8 @@ function renderGraph(initialFocus = "") {
 }
 
 /* ── DIAGRAMS EXPLORER ── */
-let diagState = { q: "", stage: "all", group: "all", onlyDebug: false, status: "all" };
+let diagState = { q: "", stage: "all", group: "all", onlyDebug: false, status: "all", limit: 24 };
+let diagObserver = null;
 function filteredDiagrams() {
   const q = diagState.q.trim().toLowerCase();
   return GALLERY.filter(g => {
@@ -2075,10 +2084,10 @@ function filteredDiagrams() {
 }
 function diagCardsHtml(items) {
   if (!items.length) return `<div class="panel" style="grid-column:1/-1;color:var(--text-muted)">No diagrams match your filters.</div>`;
-  return items.map(g => {
+  return items.slice(0, diagState.limit).map(g => {
     const rev = !!cache.diagramsReviewed[g.raw];
     return `<div class="diag-card" data-diag="${esc(g.raw)}">
-      <div class="diag-img-wrap"><img src="${esc(g.src)}" alt="${esc(g.title)}" loading="lazy" decoding="async"></div>
+      <div class="diag-img-wrap"><img src="${esc(assetUrl(g.src))}" alt="${esc(g.title)}" loading="lazy" decoding="async" onload="this.parentElement.classList.add('loaded')" onerror="this.parentElement.classList.add('loaded')"></div>
       <div class="diag-card-body">
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center">
           <span class="badge">${esc(g.group || g.category || "Diagram")}</span>
@@ -2091,20 +2100,57 @@ function diagCardsHtml(items) {
     </div>`;
   }).join("");
 }
-function updateDiagramsList() {
+function markLoadedDiagImgs(grid) {
+  if (!grid) return;
+  grid.querySelectorAll("img").forEach(img => {
+    if (img.complete) img.parentElement.classList.add("loaded");
+  });
+}
+function renderDiagMore(items) {
+  if (diagObserver) { diagObserver.disconnect(); diagObserver = null; }
+  const moreEl = document.getElementById("d-more");
+  if (!moreEl) return;
+  const rem = items.length - diagState.limit;
+  if (rem <= 0) { moreEl.innerHTML = ""; return; }
+  moreEl.innerHTML = `<button class="btn" id="d-load-more">Load more diagrams (${rem} remaining)</button>`;
+  document.getElementById("d-load-more")?.addEventListener("click", () => {
+    diagState.limit += 24;
+    updateDiagramsList(false);
+  });
+  if ("IntersectionObserver" in window) {
+    diagObserver = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting)) {
+        diagState.limit += 24;
+        updateDiagramsList(false);
+      }
+    }, { rootMargin: "350px" });
+    diagObserver.observe(moreEl);
+  }
+}
+function updateDiagramsList(resetLimit = false) {
+  if (resetLimit) diagState.limit = 24;
   const items = filteredDiagrams();
   const cnt = document.getElementById("d-count");
   const grid = document.getElementById("d-results");
-  if (cnt) cnt.textContent = `Showing ${items.length} of ${GALLERY.length} diagrams`;
-  if (grid) grid.innerHTML = diagCardsHtml(items);
+  const shown = Math.min(diagState.limit, items.length);
+  if (cnt) cnt.textContent = shown < items.length
+    ? `Showing ${shown} of ${items.length} diagrams (${GALLERY.length} total)`
+    : `Showing ${items.length} of ${GALLERY.length} diagrams`;
+  if (grid) {
+    grid.innerHTML = diagCardsHtml(items);
+    markLoadedDiagImgs(grid);
+  }
+  renderDiagMore(items);
 }
 function renderDiagrams() {
   const groups = Array.from(new Set(GALLERY.map(g => g.group || "Other"))).sort();
+  diagState.limit = 24;
   const items = filteredDiagrams();
+  const shown = Math.min(diagState.limit, items.length);
   appEl.innerHTML = `
   <div class="page-head">
     <h1>Visual Diagrams</h1>
-    <p>All ${GALLERY.length} SVG &amp; PNG diagrams from <code>bohr109/cs329z-learning-notes</code>, grouped by topic with debugging cross-links and review tracking.</p>
+    <p>All ${GALLERY.length} SVG &amp; WebP diagrams from <code>bohr109/cs329z-learning-notes</code>, grouped by topic with debugging cross-links and review tracking.</p>
   </div>
   <div class="filter-bar">
     <input class="input" id="d-q" placeholder="Search diagrams..." value="${esc(diagState.q)}" style="min-width:220px;flex:1" autocomplete="off">
@@ -2123,17 +2169,20 @@ function renderDiagrams() {
     </select>
     <button class="chip ${diagState.onlyDebug ? "active" : ""}" id="d-debug"><span class="dot" style="background:var(--poppy)"></span>Has debug link</button>
   </div>
-  <div id="d-count" style="font-size:12.5px;color:var(--text-3);margin-bottom:14px;font-family:var(--font-mono)">Showing ${items.length} of ${GALLERY.length} diagrams</div>
-  <div class="diag-grid" id="d-results">${diagCardsHtml(items)}</div>`;
+  <div id="d-count" style="font-size:12.5px;color:var(--text-3);margin-bottom:14px;font-family:var(--font-mono)">${shown < items.length ? `Showing ${shown} of ${items.length} diagrams (${GALLERY.length} total)` : `Showing ${items.length} of ${GALLERY.length} diagrams`}</div>
+  <div class="diag-grid" id="d-results">${diagCardsHtml(items)}</div>
+  <div id="d-more" style="margin-top:20px;text-align:center"></div>`;
+  markLoadedDiagImgs(document.getElementById("d-results"));
+  renderDiagMore(items);
 
-  document.getElementById("d-q").addEventListener("input", e => { diagState.q = e.target.value; updateDiagramsList(); });
-  document.getElementById("d-stage").addEventListener("change", e => { diagState.stage = e.target.value; updateDiagramsList(); });
-  document.getElementById("d-group").addEventListener("change", e => { diagState.group = e.target.value; updateDiagramsList(); });
-  document.getElementById("d-status").addEventListener("change", e => { diagState.status = e.target.value; updateDiagramsList(); });
+  document.getElementById("d-q").addEventListener("input", e => { diagState.q = e.target.value; updateDiagramsList(true); });
+  document.getElementById("d-stage").addEventListener("change", e => { diagState.stage = e.target.value; updateDiagramsList(true); });
+  document.getElementById("d-group").addEventListener("change", e => { diagState.group = e.target.value; updateDiagramsList(true); });
+  document.getElementById("d-status").addEventListener("change", e => { diagState.status = e.target.value; updateDiagramsList(true); });
   document.getElementById("d-debug").addEventListener("click", e => {
     diagState.onlyDebug = !diagState.onlyDebug;
     e.currentTarget.classList.toggle("active", diagState.onlyDebug);
-    updateDiagramsList();
+    updateDiagramsList(true);
   });
 }
 
@@ -2619,7 +2668,7 @@ async function renderReader(id, anchor = "") {
 /* ── MODALS: Diagram Inspector, Video Embed, Command Palette, Progress Cache ── */
 let diagList = GALLERY, diagIdx = 0;
 function openDiagramModal(raw) {
-  const g = GALLERY_MAP[raw] || { raw, src: "assets/" + raw, title: raw.split("/").pop(), caption: "" };
+  const g = GALLERY_MAP[raw] || { raw, src: assetUrl("assets/" + raw), title: raw.split("/").pop(), caption: "" };
   const active = currentRoute === "diagrams" ? filteredDiagrams() : GALLERY;
   diagList = active.length ? active : GALLERY;
   diagIdx = Math.max(0, diagList.findIndex(x => x.raw === raw));
@@ -2631,7 +2680,7 @@ function renderDiagramModalBody(g) {
   const rev = !!cache.diagramsReviewed[g.raw];
   document.getElementById("diag-modal-body").innerHTML = `
     <div class="split-diag">
-      <div class="split-diag-img"><img src="${esc(g.src)}" alt="${esc(g.title)}" decoding="async"></div>
+      <div class="split-diag-img"><img src="${esc(assetUrl(g.src))}" alt="${esc(g.title)}" decoding="async"></div>
       <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <span class="badge">${esc(g.group || g.category || "Diagram")}</span>
@@ -2642,7 +2691,7 @@ function renderDiagramModalBody(g) {
         <div style="display:flex;gap:7px;flex-wrap:wrap">
           <button class="btn btn-sm ${rev ? "btn-pine" : "btn-primary"}" id="dm-rev">${rev ? ic("check", "ico-sm") + " Reviewed" : "Mark Reviewed"}</button>
           <button class="btn btn-sm" id="dm-nlm">${ic("spark", "ico-sm")} Ask NotebookLM</button>
-          <a class="btn btn-sm btn-ghost" href="${esc(g.src)}" target="_blank" rel="noopener">${ic("ext", "ico-sm")} Full Image</a>
+          <a class="btn btn-sm btn-ghost" href="${esc(assetUrl(g.src))}" target="_blank" rel="noopener">${ic("ext", "ico-sm")} Full Image</a>
         </div>
         ${g.relatedLectures && g.relatedLectures.length ? `
         <div class="gi-sec">
@@ -2845,6 +2894,17 @@ document.addEventListener("keydown", e => {
     document.getElementById("cmd-modal").classList.remove("open");
     document.getElementById("progress-modal").classList.remove("open");
     document.getElementById("tweaks-pop").classList.remove("open");
+  }
+});
+
+document.addEventListener("mouseover", e => {
+  const el = e.target.closest("a[href^='#read/'], [data-open]");
+  if (!el) return;
+  const raw = el.dataset.open || el.getAttribute("href").slice(6).split("::")[0];
+  let id = raw;
+  try { id = decodeURIComponent(raw); } catch {}
+  if (NODES[id] && !docCache.has(id) && !docInflight.has(id)) {
+    loadDocBody(NODES[id]).catch(() => {});
   }
 });
 
